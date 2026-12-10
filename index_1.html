@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<title>Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14213d;--fg:#f1f5ff;--ac:#ffb703;--clock:104px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;font-family:var(--font,ui-rounded,Nunito,sans-serif)}
+body{display:flex;align-items:center;justify-content:center}
+#phone{position:relative;width:100%;height:100%;max-width:375px;max-height:667px;overflow:hidden;background:var(--bg);color:var(--fg)}
+main{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:36px 26px 28px;text-align:left}
+main.center{text-align:center}
+main.center .row{justify-content:center}
+#time{font-size:var(--clock);font-weight:200;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#time small{font-size:.3em;color:var(--ac);margin-left:4px}
+#date{font-size:19px;margin-top:6px}
+.row{display:flex;align-items:center}
+#temp{font-size:56px;font-weight:300;color:var(--ac);margin-right:16px}
+#sky{font-size:17px;line-height:1.4;text-align:left}
+#music{text-align:inherit}
+#cover{display:block;width:170px;height:170px;border-radius:10px;object-fit:cover;margin-bottom:14px;background:rgba(127,127,127,.2)}
+.center #cover{margin-left:auto;margin-right:auto}
+#cover:not([src]){visibility:hidden}
+#song,#artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#song{font-size:22px;font-weight:600}
+#artist{font-size:16px;opacity:.75}
+#bar{height:4px;background:rgba(127,127,127,.35);border-radius:2px;margin-top:12px}
+#fill{height:100%;width:0;background:var(--ac);border-radius:2px}
+#handle{position:absolute;right:0;top:45%;width:22px;height:64px;border:0;border-radius:12px 0 0 12px;background:var(--ac);opacity:.45}
+#drawer{position:absolute;top:0;bottom:0;right:0;width:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#16181d;padding:24px 18px 40px;transform:translateX(100%);visibility:hidden;transition:.25s;font-size:15px}
+#drawer.open{transform:none;visibility:visible;box-shadow:-8px 0 30px rgba(0,0,0,.4)}
+h2{font-size:17px;margin:22px 0 8px}
+button,input,select{font:inherit;font-size:16px}
+.btn{border:0;border-radius:8px;background:#e8eaf0;color:#16181d;padding:9px 12px;margin:0 4px 6px 0}
+.green{background:#1db954;font-weight:600;width:100%}
+input[type=text]{width:100%;padding:8px;border:1px solid #bbb;border-radius:8px;margin-bottom:6px}
+label,.item{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.item .btn{margin:0 0 0 4px;padding:6px 11px}
+#themes button{width:42px;height:42px;border-radius:50%;border:2px solid #ccc;margin:0 8px 8px 0}
+#uri{font-size:13px;word-break:break-all;background:#f2f3f7;padding:8px;border-radius:8px;margin-bottom:6px}
+#msg{font-size:13px;margin-top:6px;color:#a3000b}
+/* weicher, ruhiger Look */
+main{padding:30px 18px 22px;overflow-y:auto}
+main>section{flex-shrink:0}
+#clock{padding:0 10px}
+#time{font-weight:300;letter-spacing:-.03em}
+#date{opacity:.7;font-size:18px}
+#weather,#music{padding:0 10px}
+#temp{font-size:50px}
+#cover{width:156px;height:156px;border-radius:26px}
+#bar,#fill{height:6px;border-radius:6px}
+#handle{width:7px;height:56px;right:5px;border-radius:7px}
+#handle::after{content:"";position:absolute;top:-10px;bottom:-10px;left:-18px;right:-5px}
+#drawer{background:#f4f5f8;border-radius:30px 0 0 30px}
+.btn{border-radius:20px;background:#fff;padding:10px 15px}
+.green{background:#1db954}
+input[type=text]{border:0;border-radius:18px;padding:11px 15px;background:#fff}
+#uri{background:#fff;border-radius:16px;padding:12px}
+label,.item{background:#fff;border-radius:18px;padding:8px 8px 8px 14px;min-height:50px}
+.item .btn{background:#eceef3}
+.grip{flex:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;padding:7px 0}
+.item.drag{box-shadow:0 6px 18px rgba(0,0,0,.2);transform:scale(1.03)}
+.swatch{position:relative;display:inline-block}
+#themes button{border:3px solid #fff}
+#themes .del{position:absolute;top:-4px;right:2px;width:22px;height:22px;margin:0;border:0;background:#16181d;color:#fff;font-size:14px;line-height:22px}
+select{border:0;border-radius:14px;background:#eceef3;color:#16181d;padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="phone">
+<main id="main">
+  <section id="clock"><div id="time">--:--</div><div id="date"></div></section>
+  <section id="weather"><div class="row"><div id="temp">--°</div><div id="sky">Wetter lädt…</div></div></section>
+  <section id="music">
+    <a id="link" target="_blank" rel="noopener"><img id="cover" alt="Albumcover"></a>
+    <div id="song">Spotify nicht verbunden</div>
+    <div id="artist">Tippe rechts auf den Rand</div>
+    <div id="bar"><div id="fill"></div></div>
+  </section>
+</main>
+<button id="handle" aria-label="Einstellungen öffnen"></button>
+
+<aside id="drawer">
+  <button class="btn" id="close">Schließen</button>
+
+  <h2>Spotify verbinden</h2>
+  <p>Diese Adresse bei Spotify als Redirect URI eintragen:</p>
+  <div id="uri"></div>
+  <button class="btn" id="copyUri">Adresse kopieren</button>
+  <a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Dashboard öffnen</a>
+  <input type="text" id="cid" placeholder="Client ID einfügen" autocapitalize="off" autocorrect="off">
+  <button class="btn green" id="login">Mit Spotify verbinden</button>
+  <button class="btn" id="export">Verbindungscode kopieren</button>
+  <button class="btn" id="import">Code einfügen</button>
+  <button class="btn" id="logout">Trennen</button>
+  <div id="msg"></div>
+
+  <h2>Schrift</h2>
+  <label>Schriftart <select data-k="font">
+    </select></label>
+
+  <h2>Farben</h2>
+  <div id="themes"></div>
+  <button class="btn" id="saveTheme">Aktuelle Farben speichern</button>
+  <label>Hintergrund <input type="color" data-k="bg"></label>
+  <label>Schrift <input type="color" data-k="fg"></label>
+  <label>Akzent <input type="color" data-k="ac"></label>
+
+  <h2>Anordnung</h2>
+  <p>Am ☰ halten und verschieben.</p>
+  <div id="order"></div>
+  <label>Zentriert <input type="checkbox" data-k="center"></label>
+  <label>Uhrgröße <input type="range" min="60" max="150" data-k="size"></label>
+  <label>Sekunden <input type="checkbox" data-k="secs"></label>
+
+  <h2>Größen</h2>
+  <label>Datum <input type="range" min="12" max="32" data-k="sDate"></label>
+  <label>Temperatur <input type="range" min="28" max="90" data-k="sTemp"></label>
+  <label>Wettertext <input type="range" min="12" max="26" data-k="sSky"></label>
+  <label>Songtitel <input type="range" min="14" max="36" data-k="sSong"></label>
+  <label>Künstler <input type="range" min="12" max="28" data-k="sArtist"></label>
+  <button class="btn" id="resetSize">Größen zurücksetzen</button>
+
+  <h2>Details</h2>
+  <label>Verteilung <select data-k="space">
+    <option value="space-between">Verteilt</option><option value="center">Mittig</option>
+    <option value="flex-start">Oben</option><option value="flex-end">Unten</option></select></label>
+  <label>Uhr-Stärke <select data-k="weight">
+    <option value="200">Dünn</option><option value="300">Leicht</option><option value="600">Kräftig</option></select></label>
+  <label>Coverform <select data-k="shape">
+    <option value="26px">Abgerundet</option><option value="50%">Kreis</option><option value="6px">Eckig</option></select></label>
+  <label>Covergröße <input type="range" min="90" max="200" data-k="cover"></label>
+  <label>Albumcover <input type="checkbox" data-k="showCover"></label>
+  <label>Fortschrittsbalken <input type="checkbox" data-k="showBar"></label>
+  <label>Datum <input type="checkbox" data-k="showDate"></label>
+  <label>12-Stunden-Uhr <input type="checkbox" data-k="h12"></label>
+
+  <h2>Meine Anordnungen</h2>
+  <p>Speichert Reihenfolge, Farben, Schrift und Details zusammen.</p>
+  <input type="text" id="lname" placeholder="Name, z. B. Nacht" maxlength="20">
+  <button class="btn" id="saveLayout">Anordnung speichern</button>
+  <div id="layouts"></div>
+
+  <h2>Wetter-Ort</h2>
+  <input type="text" id="city" placeholder="Stadt eingeben">
+  <button class="btn" id="setCity">Übernehmen</button>
+  <button class="btn" id="gps">Mein Standort</button>
+</aside>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S=Object.assign({bg:'#14213d',fg:'#f1f5ff',ac:'#ffb703',center:false,size:104,secs:false,
+  order:['clock','weather','music'],hidden:[],custom:[],sDate:18,sTemp:50,sSky:17,sSong:22,sArtist:16,font:'rund',space:'space-between',weight:'300',shape:'26px',cover:156,showCover:true,showBar:true,showDate:true,h12:false,layouts:[],place:{name:'Norderstedt',lat:53.70,lon:10.01}},load('dash',{}));
+const NAMES={clock:'Uhrzeit',weather:'Wetter',music:'Musik'};
+
+// [Name, Schrift, Google-Gewichte: null = Gerätschrift, '' = nur Standard]
+const W=':wght@300;400;600';
+const FONTS={rund:['Rund','ui-rounded,Nunito',W,'Nunito'],system:['Apple Standard','-apple-system,Helvetica'],
+  avenir:['Avenir','"Avenir Next"'],serif:['Serif','ui-serif,Georgia'],mono:['Mono','ui-monospace,Menlo'],
+  futura:['Futura','Futura'],typewriter:['Schreibmaschine','"American Typewriter"']};
+['Quicksand','Comfortaa','Fredoka','Poppins','Montserrat','Raleway','Inter','Josefin Sans','Oswald','Space Grotesk','JetBrains Mono']
+  .forEach(n=>FONTS[n]=[n,'"'+n+'"',W,n]);
+['Playfair Display','Lora','Orbitron','Bebas Neue','Righteous','Lobster','Pacifico','Caveat','Dancing Script','Monoton','Press Start 2P','VT323']
+  .forEach(n=>FONTS[n]=[n,'"'+n+'"','',n]);
+Object.entries(FONTS).forEach(([k,v])=>{
+  const o=new Option(v[0],k);document.querySelector('[data-k=font]').add(o);
+});
+function useFont(){
+  const [,css,w,google]=FONTS[S.font]||FONTS.rund;
+  document.documentElement.style.setProperty('--font',css+',-apple-system,sans-serif');
+  if(google&&!document.getElementById('f-'+google)){
+    const l=document.createElement('link');l.rel='stylesheet';l.id='f-'+google;
+    l.href='https://fonts.googleapis.com/css2?family='+google.replace(/ /g,'+')+w+'&display=swap';
+    document.head.append(l);
+  }
+}
+// Uhr verkleinern, falls sie bei breiten Schriften nicht passt
+function fit(){
+  const t=$('time');t.style.fontSize=S.size+'px';
+  if(t.clientWidth&&t.scrollWidth>t.clientWidth)t.style.fontSize=Math.floor(S.size*t.clientWidth/t.scrollWidth)+'px';
+}
+function apply(){
+  useFont();
+  ['date','temp','sky','song','artist'].forEach(id=>$(id).style.fontSize=S['s'+id[0].toUpperCase()+id.slice(1)]+'px');
+  const r=document.documentElement.style;
+  ['bg','fg','ac'].forEach(k=>r.setProperty('--'+k,S[k]));
+  $('main').className=S.center?'center':'';
+  $('main').style.justifyContent=S.space;
+  $('main').style.gap='16px';
+  $('time').style.fontWeight=S.weight;
+  $('cover').style.width=$('cover').style.height=S.cover+'px';
+  $('cover').style.borderRadius=S.shape;
+  $('link').style.display=S.showCover?'':'none';
+  $('bar').style.display=S.showBar?'':'none';
+  $('date').style.display=S.showDate?'':'none';
+  $('order').textContent='';
+  S.order.forEach((id,i)=>{
+    $('main').appendChild($(id));
+    $(id).style.display=S.hidden.includes(id)?'none':'';
+    const row=document.createElement('div');row.className='item';row.append(NAMES[id]);
+    row.textContent='';row.dataset.id=id;
+    const grip=document.createElement('span');grip.className='grip';grip.textContent='☰  '+NAMES[id];
+    grip.onpointerdown=e=>drag(e,row);
+    const eye=document.createElement('button');eye.className='btn';
+    eye.textContent=S.hidden.includes(id)?'Zeigen':'Ausblenden';
+    eye.onclick=()=>{S.hidden=S.hidden.includes(id)?S.hidden.filter(x=>x!==id):[...S.hidden,id];apply()};
+    row.append(grip,eye);$('order').append(row);
+  });
+  document.querySelectorAll('[data-k]').forEach(e=>{
+    if(e.type==='checkbox')e.checked=S[e.dataset.k];else e.value=S[e.dataset.k];
+  });
+  save('dash',S);tick();
+}
+function drag(e,row){
+  e.preventDefault();row.classList.add('drag');
+  const list=$('order');
+  const move=ev=>{
+    const others=[...list.children].filter(c=>c!==row);
+    const next=others.find(c=>{const r=c.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
+    // nur die anderen Zeilen umhängen, damit der Finger verbunden bleibt
+    others.forEach(c=>{if(c!==next&&(!next||others.indexOf(c)<others.indexOf(next)))list.insertBefore(c,row)});
+    others.slice(next?others.indexOf(next):others.length).forEach(c=>list.appendChild(c));
+  };
+  const end=()=>{
+    removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    S.order=[...list.children].map(c=>c.dataset.id);apply();
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+document.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{
+  S[e.dataset.k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;apply();
+});
+const PRESETS=[['#14213d','#f1f5ff','#ffb703'],['#000000','#ffffff','#1db954'],['#f7f9fc','#111827','#2457d6'],
+ ['#3b0d3f','#ffe9f6','#ff6ec7'],['#063b35','#e8fff8','#5eead4']];
+function themes(){
+  $('themes').textContent='';
+  [...PRESETS,...S.custom].forEach((c,i)=>{
+    const [bg,fg,ac]=c,wrap=document.createElement('span'),b=document.createElement('button');
+    wrap.className='swatch';
+    b.style.background=`linear-gradient(135deg,${bg} 40%,${fg} 40% 60%,${ac} 60%)`;
+    b.setAttribute('aria-label','Farbschema '+(i+1));
+    b.onclick=()=>{Object.assign(S,{bg,fg,ac});apply()};
+    wrap.append(b);
+    if(i>=PRESETS.length){
+      const x=document.createElement('button');x.className='del';x.textContent='×';
+      x.setAttribute('aria-label','Farbschema löschen');
+      x.onclick=()=>{S.custom.splice(i-PRESETS.length,1);save('dash',S);themes()};
+      wrap.append(x);
+    }
+    $('themes').append(wrap);
+  });
+}
+$('saveTheme').onclick=()=>{
+  const c=[S.bg,S.fg,S.ac];
+  if(![...PRESETS,...S.custom].some(p=>p.join()===c.join())){S.custom.push(c);save('dash',S);themes()}
+};
+themes();
+$('resetSize').onclick=()=>{Object.assign(S,{size:104,sDate:18,sTemp:50,sSky:17,sSong:22,sArtist:16,cover:156});apply()};
+
+const KEYS=['bg','fg','ac','center','size','secs','order','hidden','font','space','weight','shape','cover','showCover','showBar','showDate','h12','sDate','sTemp','sSky','sSong','sArtist'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+function layouts(){
+  $('layouts').textContent='';
+  S.layouts.forEach((l,i)=>{
+    const row=document.createElement('div'),name=document.createElement('span'),box=document.createElement('span');
+    row.className='item';name.textContent=l.name;
+    [['Laden',()=>{Object.assign(S,clone(l.data));apply()}],
+     ['Löschen',()=>{S.layouts.splice(i,1);save('dash',S);layouts()}]].forEach(([t,fn])=>{
+      const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=fn;box.append(b);
+    });
+    row.append(name,box);$('layouts').append(row);
+  });
+}
+$('saveLayout').onclick=()=>{
+  const name=$('lname').value.trim()||'Anordnung '+(S.layouts.length+1);
+  const data={};KEYS.forEach(k=>data[k]=clone(S[k]));
+  const i=S.layouts.findIndex(l=>l.name===name);
+  if(i<0)S.layouts.push({name,data});else S.layouts[i].data=data;
+  $('lname').value='';save('dash',S);layouts();
+};
+layouts();
+$('handle').onclick=()=>$('drawer').classList.add('open');
+$('close').onclick=()=>$('drawer').classList.remove('open');
+$('main').onclick=()=>$('drawer').classList.remove('open');
+
+function tick(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  $('time').textContent=(S.h12?d.getHours()%12||12:p(d.getHours()))+':'+p(d.getMinutes());
+  if(S.secs){const s=document.createElement('small');s.textContent=p(d.getSeconds());$('time').append(s)}
+  fit();
+  $('date').textContent=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+}
+
+// Wetter (Open-Meteo, ohne Schlüssel)
+const sky=c=>c===0?'Klar':c<=2?'Leicht bewölkt':c===3?'Bedeckt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
+async function weather(){
+  try{
+    const {lat,lon,name}=S.place;
+    const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
+    $('temp').textContent=Math.round(j.current_weather.temperature)+'°';
+    $('sky').innerText=`${sky(j.current_weather.weathercode)} in ${name}\n${Math.round(j.daily.temperature_2m_min[0])}° bis ${Math.round(j.daily.temperature_2m_max[0])}°`;
+  }catch(e){$('sky').textContent='Wetter nicht erreichbar. Prüfe das Internet.'}
+}
+$('setCity').onclick=async()=>{
+  try{
+    const j=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent($('city').value))).json();
+    const o=j.results&&j.results[0];
+    if(!o){$('city').value='';$('city').placeholder='Ort nicht gefunden';return}
+    S.place={name:o.name,lat:o.latitude,lon:o.longitude};save('dash',S);weather();
+  }catch(e){$('city').placeholder='Keine Verbindung'}
+};
+$('gps').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{
+  S.place={name:'deiner Nähe',lat:p.coords.latitude,lon:p.coords.longitude};save('dash',S);weather();
+},()=>{$('city').placeholder='Standort nicht erlaubt'});
+
+// Spotify (PKCE, kein Client Secret nötig)
+const REDIRECT=location.origin+location.pathname;
+let auth=load('spot',{}),pending=null;
+const say=t=>$('msg').textContent=t;
+$('uri').textContent=REDIRECT;
+$('cid').value=auth.cid||'';
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const copy=async t=>{try{await navigator.clipboard.writeText(t);say('Kopiert.')}catch(e){prompt('Bitte kopieren:',t)}};
+$('copyUri').onclick=()=>copy(REDIRECT);
+$('login').onclick=async()=>{
+  const cid=$('cid').value.trim();
+  if(!cid)return say('Bitte zuerst die Client ID einfügen.');
+  if(!window.crypto||!crypto.subtle)return say('Die Datei muss über https:// geöffnet werden.');
+  const ver=b64(crypto.getRandomValues(new Uint8Array(48)));
+  auth={cid,ver};save('spot',auth);
+  const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIRECT,scope:'user-read-currently-playing',code_challenge_method:'S256',code_challenge:ch});
+};
+async function token(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:auth.cid,...body})});
+  const j=await r.json();
+  if(!r.ok){
+    if(j.error==='invalid_grant'){auth={cid:auth.cid};save('spot',auth)}
+    throw new Error(j.error_description||j.error);
+  }
+  auth={cid:auth.cid,at:j.access_token,rt:j.refresh_token||auth.rt,exp:Date.now()+(j.expires_in-60)*1000};
+  save('spot',auth);
+}
+$('export').onclick=()=>auth.rt?copy(btoa(JSON.stringify({cid:auth.cid,rt:auth.rt}))):say('Erst verbinden.');
+$('import').onclick=()=>{
+  try{
+    const c=JSON.parse(atob((prompt('Verbindungscode einfügen:')||'').trim()));
+    if(!c.cid||!c.rt)throw 0;
+    auth=c;save('spot',auth);$('cid').value=c.cid;say('Verbunden.');music();
+  }catch(e){say('Der Code ist ungültig.')}
+};
+$('logout').onclick=()=>{auth={cid:auth.cid};save('spot',auth);show('Spotify nicht verbunden','');say('Getrennt.')};
+
+function show(song,artist,img,url,part){
+  $('song').textContent=song;$('artist').textContent=artist;
+  if(img)$('cover').src=img;else $('cover').removeAttribute('src');
+  if(url)$('link').href=url;else $('link').removeAttribute('href');
+  $('fill').style.width=(part||0)*100+'%';
+}
+let wait=0;
+async function music(){
+  if(!auth.rt||document.hidden||Date.now()<wait)return;
+  try{
+    if(!auth.at||Date.now()>auth.exp){
+      pending=pending||token({grant_type:'refresh_token',refresh_token:auth.rt}).finally(()=>pending=null);
+      await pending;
+    }
+    const r=await fetch('https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode',{headers:{Authorization:'Bearer '+auth.at}});
+    if(r.status===204)return show('Gerade läuft nichts','Starte Musik in Spotify');
+    if(r.status===401){auth.exp=0;return}
+    if(r.status===429){wait=Date.now()+60000;return}
+    if(!r.ok)return show('Spotify-Fehler '+r.status,'Prüfe Premium und freigegebene Nutzer');
+    const j=await r.json(),t=j.item;
+    if(!t)return show('Gerade läuft nichts','');
+    const imgs=(t.album||t).images||[];
+    show(t.name,(j.is_playing?'':'Pausiert: ')+(t.artists?t.artists.map(a=>a.name).join(', '):t.show.name),
+      imgs[0]&&imgs[0].url,t.external_urls.spotify,j.progress_ms/t.duration_ms);
+  }catch(e){say('Spotify: '+e.message);if(!auth.rt)show('Bitte neu verbinden','Die Anmeldung ist abgelaufen')}
+}
+async function start(){
+  const q=new URLSearchParams(location.search);
+  if(q.has('code')&&auth.ver){
+    try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:auth.ver});say('Verbunden.')}
+    catch(e){say('Anmeldung fehlgeschlagen: '+e.message);$('drawer').classList.add('open')}
+    history.replaceState(null,'',REDIRECT);
+  }
+  music();
+}
+apply();weather();start();
+setInterval(tick,1000);setInterval(music,5000);setInterval(weather,600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();weather();music()}});
+</script>
+</body>
+</html>
